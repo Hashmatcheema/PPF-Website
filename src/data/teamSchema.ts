@@ -137,8 +137,10 @@ function resolveImageUrl(o: Record<string, unknown>): string | null {
 }
 
 /** Safe src for admin + public UI (handles legacy `imageKey` and empty urls). */
-export function getMemberImageUrl(member: Partial<TeamMemberConfig> & Record<string, unknown>): string {
-  return resolveImageUrl(member) ?? images.team1
+export function getMemberImageUrl(
+  member: Partial<TeamMemberConfig> & { imageKey?: string },
+): string {
+  return resolveImageUrl(member as Record<string, unknown>) ?? images.team1
 }
 
 function parseMember(raw: unknown): TeamMemberConfig | null {
