@@ -1,5 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from "react"
 import { CtasProvider } from "@/contexts/CtasContext"
+import { TeamProvider } from "@/contexts/TeamContext"
 import { Header } from "@/components/Header"
 import { Hero } from "@/components/Hero"
 import { FAQTalha } from "@/components/FAQTalha"
@@ -75,27 +76,29 @@ function MainSite() {
 function App() {
   return (
     <CtasProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<MainSite />} />
-          <Route
-            path="/tracker"
-            element={
-              <Suspense
-                fallback={
-                  <div className="flex min-h-screen items-center justify-center bg-[var(--color-bg)] text-[var(--color-text-muted)]">
-                    Loading…
-                  </div>
-                }
-              >
-                <TrackerLivePublic />
-              </Suspense>
-            }
-          />
-          <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin" element={<ProtectedAdmin />} />
-        </Routes>
-      </BrowserRouter>
+      <TeamProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<MainSite />} />
+            <Route
+              path="/tracker"
+              element={
+                <Suspense
+                  fallback={
+                    <div className="flex min-h-screen items-center justify-center bg-[var(--color-bg)] text-[var(--color-text-muted)]">
+                      Loading…
+                    </div>
+                  }
+                >
+                  <TrackerLivePublic />
+                </Suspense>
+              }
+            />
+            <Route path="/admin/login" element={<AdminLogin />} />
+            <Route path="/admin" element={<ProtectedAdmin />} />
+          </Routes>
+        </BrowserRouter>
+      </TeamProvider>
     </CtasProvider>
   )
 }

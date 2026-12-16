@@ -46,7 +46,7 @@ function normalizePosterSupportingLineBreaks(s: string): string {
 }
 
 export function FloatingCta({ lang }: { lang: Locale }) {
-  const { ctas } = useCtasConfig()
+  const { ctas, ready } = useCtasConfig()
   const t = content[lang].floatingBar
   const marchTitle = (ctas.marchEventTitle?.[lang] ?? "").trim() || t.eventTitle
   const marchBody = normalizePosterSupportingLineBreaks(
@@ -154,24 +154,27 @@ export function FloatingCta({ lang }: { lang: Locale }) {
                 </Dialog.Description>
               </Dialog.Content>
             </Dialog.Portal>
-            <div className="ppf-floating-cta-breathe w-auto max-w-full">
-              <button
-                type="button"
-                onClick={() => {
-                  setContactOpen(false)
-                  setEventOpen((v) => !v)
-                }}
-                className={eventPillClassName}
-                aria-haspopup="dialog"
-                aria-expanded={eventOpen}
-                aria-controls={eventOpen ? eventPanelId : undefined}
-              >
-                <Megaphone className="h-4 w-4 shrink-0 sm:h-6 sm:w-6 md:h-7 md:w-7" strokeWidth={2.25} aria-hidden />
-                <span className="min-w-0 flex-1 text-balance text-center sm:max-w-full sm:flex-none sm:text-pretty">
-                  {marchTitle}
-                </span>
-              </button>
-            </div>
+            {/* Hold the march pill until CTAs are ready so bundled defaults do not flash over admin text */}
+            {ready ? (
+              <div className="ppf-floating-cta-breathe w-auto max-w-full">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setContactOpen(false)
+                    setEventOpen((v) => !v)
+                  }}
+                  className={eventPillClassName}
+                  aria-haspopup="dialog"
+                  aria-expanded={eventOpen}
+                  aria-controls={eventOpen ? eventPanelId : undefined}
+                >
+                  <Megaphone className="h-4 w-4 shrink-0 sm:h-6 sm:w-6 md:h-7 md:w-7" strokeWidth={2.25} aria-hidden />
+                  <span className="min-w-0 flex-1 text-balance text-center sm:max-w-full sm:flex-none sm:text-pretty">
+                    {marchTitle}
+                  </span>
+                </button>
+              </div>
+            ) : null}
           </div>
         </Dialog.Root>
 

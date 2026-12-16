@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
+import { ImagePlus } from "lucide-react"
 import { useCtasConfig } from "@/contexts/CtasContext"
 import { apiUrl, DISABLE_REMOTE_API } from "@/lib/apiUrl"
 import { adminAuthFetchInit } from "@/lib/adminSession"
 import { ppfCtaPrimaryCompactClassName } from "@/lib/ppfCtaButton"
+import { cn } from "@/lib/utils"
 import type { CtasConfig, LocaleLabel } from "@/data/ctasSchema"
 import { posterSrcForDisplay } from "@/lib/posterImageSrc"
 import {
@@ -12,11 +14,10 @@ import {
   MARCH_POSTER_MAX_EMBED_BYTES,
 } from "../../shared/marchPosterLimits"
 
-const localeFieldClassName =
-  "w-full rounded-md border border-white/20 bg-white/5 px-3 py-2 text-[var(--color-text)] placeholder:text-white/40 focus:border-[var(--color-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--color-accent)]"
+const fieldClassName =
+  "w-full rounded-xl border border-white/10 bg-black/20 px-3.5 py-2.5 text-sm text-[var(--color-text)] placeholder:text-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] transition focus:border-[var(--color-accent)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/25"
 
-/** Poster supporting text only: plain CSS hides scrollbars reliably (see `index.css`). */
-const localePosterSupportingTextareaClassName = `${localeFieldClassName} admin-poster-supporting-field leading-normal`
+const textareaClassName = `${fieldClassName} admin-poster-supporting-field min-h-[6.5rem] resize-y leading-relaxed`
 
 function LocaleFields({
   label,
@@ -32,16 +33,18 @@ function LocaleFields({
   multiline?: boolean
 }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <div>
-        <span className="text-sm font-medium text-[var(--color-text)]">{label}</span>
+        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
+          {label}
+        </span>
         {hint ? (
-          <p className="mt-0.5 text-xs leading-relaxed text-[var(--color-text-muted)]">{hint}</p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--color-text-muted)]/90">{hint}</p>
         ) : null}
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div className="space-y-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">
             English
           </span>
           {multiline ? (
@@ -49,7 +52,7 @@ function LocaleFields({
               placeholder="English text"
               value={value.en}
               onChange={(e) => onChange({ ...value, en: e.target.value })}
-              className={localePosterSupportingTextareaClassName}
+              className={textareaClassName}
             />
           ) : (
             <input
@@ -57,12 +60,12 @@ function LocaleFields({
               placeholder="English text"
               value={value.en}
               onChange={(e) => onChange({ ...value, en: e.target.value })}
-              className={localeFieldClassName}
+              className={fieldClassName}
             />
           )}
         </div>
-        <div className="space-y-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+        <div className="space-y-1.5">
+          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">
             Urdu
           </span>
           {multiline ? (
@@ -70,7 +73,7 @@ function LocaleFields({
               placeholder="Urdu text"
               value={value.ur}
               onChange={(e) => onChange({ ...value, ur: e.target.value })}
-              className={localePosterSupportingTextareaClassName}
+              className={textareaClassName}
             />
           ) : (
             <input
@@ -78,12 +81,41 @@ function LocaleFields({
               placeholder="Urdu text"
               value={value.ur}
               onChange={(e) => onChange({ ...value, ur: e.target.value })}
-              className={localeFieldClassName}
+              className={fieldClassName}
             />
           )}
         </div>
       </div>
     </div>
+  )
+}
+
+function AdminSection({
+  eyebrow,
+  title,
+  description,
+  children,
+}: {
+  eyebrow: string
+  title: string
+  description: string
+  children: React.ReactNode
+}) {
+  return (
+    <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-white/[0.05] to-white/[0.015] shadow-[0_12px_40px_-24px_rgba(0,0,0,0.8)]">
+      <div className="border-b border-white/[0.06] px-5 py-4 sm:px-6 sm:py-5">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--color-label-red)]">
+          {eyebrow}
+        </p>
+        <h2 className="font-display mt-1.5 text-lg font-semibold tracking-tight text-[var(--color-text)]">
+          {title}
+        </h2>
+        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--color-text-muted)]">
+          {description}
+        </p>
+      </div>
+      <div className="space-y-6 px-5 py-5 sm:px-6 sm:py-6">{children}</div>
+    </section>
   )
 }
 
@@ -112,6 +144,25 @@ function validateMarchPoster(url: string): string | null {
   return "The saved poster image address is not valid. Choose a new photo from your device to replace it, or ask your web team."
 }
 
+function localeSnapshot(v: LocaleLabel): { en: string; ur: string } {
+  return { en: v.en.trim(), ur: v.ur.trim() }
+}
+
+function ctasPersistSnapshot(config: CtasConfig): string {
+  return JSON.stringify({
+    joinUrl: config.joinUrl.trim(),
+    joinLabel: localeSnapshot(config.joinLabel),
+    contactLabel: localeSnapshot(config.contactLabel),
+    heroCtaHeading: localeSnapshot(config.heroCtaHeading),
+    heroCtaSubtext: localeSnapshot(config.heroCtaSubtext),
+    volunteerLabel: localeSnapshot(config.volunteerLabel),
+    donateLabel: localeSnapshot(config.donateLabel),
+    marchEventTitle: localeSnapshot(config.marchEventTitle),
+    marchEventBody: localeSnapshot(config.marchEventBody),
+    marchPosterUrl: config.marchPosterUrl.trim(),
+  })
+}
+
 function validate(config: CtasConfig): string | null {
   const labels: { key: string; v: LocaleLabel }[] = [
     { key: "joinLabel", v: config.joinLabel },
@@ -124,13 +175,13 @@ function validate(config: CtasConfig): string | null {
     { key: "marchEventBody", v: config.marchEventBody },
   ]
   const labelHint: Record<string, string> = {
-    joinLabel: "Join Us wording",
+    joinLabel: "Join Us button label",
     contactLabel: "Contact wording",
     heroCtaHeading: "Hero heading",
     heroCtaSubtext: "Hero subtext",
     volunteerLabel: "Volunteer wording",
     donateLabel: "Donate wording",
-    marchEventTitle: "Poster popup title",
+    marchEventTitle: "Poster main title",
     marchEventBody: "Poster supporting text",
   }
   for (const { key, v } of labels) {
@@ -165,7 +216,7 @@ export function AdminCtas() {
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
   const [posterUploading, setPosterUploading] = useState(false)
-  /** `null` until /api/admin/me — assume strict embed limit until then */
+  /** `null` until /api/admin/me; assume strict embed limit until then */
   const [marchPosterBlobUpload, setMarchPosterBlobUpload] = useState<boolean | null>(null)
 
   useEffect(() => {
@@ -195,8 +246,23 @@ export function AdminCtas() {
     }
   }, [])
 
+  const isDirty = ctasPersistSnapshot(form) !== ctasPersistSnapshot(ctas)
+  const validationError = validate(form)
+  const canSave = isDirty && !validationError && !saving && !posterUploading
+
+  const statusText = (() => {
+    if (message) return message.text
+    if (validationError) return validationError
+    if (!isDirty) return "No changes to save."
+    return "Ready to save."
+  })()
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!isDirty) {
+      setMessage({ type: "error", text: "No changes to save." })
+      return
+    }
     const err = validate(form)
     if (err) {
       setMessage({ type: "error", text: err })
@@ -246,18 +312,24 @@ export function AdminCtas() {
           reader.readAsDataURL(file)
         })
         if (dataUrl.length > 600_000) {
-          setMessage({ type: "error", text: "Image is too large for local storage; compress it or use a smaller file." })
+          setMessage({
+            type: "error",
+            text: "Image is too large for local storage; compress it or use a smaller file.",
+          })
           return
         }
         const next = { ...form, marchPosterUrl: dataUrl }
         setForm(next)
         const saved = await saveCtas(next)
         if (saved.ok) {
-          setMessage({ type: "success", text: "Poster saved. Refresh the preview site to see it in the poster popup." })
+          setMessage({
+            type: "success",
+            text: "Poster saved. Refresh the preview site to see it in the poster popup.",
+          })
         } else {
           setMessage({
             type: "error",
-            text: saved.error ?? "Poster loaded but could not save — click Save.",
+            text: saved.error ?? "Poster loaded but could not save. Click Save.",
           })
         }
       } catch {
@@ -322,149 +394,152 @@ export function AdminCtas() {
       : MARCH_POSTER_MAX_EMBED_BYTES
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
-          <p className="text-sm text-[var(--color-text-muted)]">
-            Use <strong className="text-[var(--color-text)]">Save</strong> at the bottom when you finish a section.
-          </p>
+    <form onSubmit={handleSubmit} className="space-y-6 pb-24">
+      <p className="max-w-xl text-sm leading-relaxed text-[var(--color-text-muted)]">
+        Update Join Us links and the floating poster CTA. Use{" "}
+        <strong className="text-[var(--color-text)]">Save content</strong> when you finish.
+      </p>
 
-          <div className="rounded-lg border border-white/10 bg-white/[0.03] p-4 sm:p-5">
-            <h2 className="font-display text-base font-semibold text-[var(--color-text)]">
-              Join Us — all pages
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-muted)]">
-              Controls every <strong className="text-[var(--color-text)]">Join Us</strong> button across the website:
-              where it sends people, and the label in each language.
-            </p>
-            <label className="mb-1 mt-5 block text-sm font-medium text-[var(--color-text)]">
-              Where visitors go when they tap Join Us
-            </label>
+      <AdminSection
+        eyebrow="Sitewide"
+        title="Join Us"
+        description="Controls every Join Us button across the website: where it sends people, and the label in each language."
+      >
+        <div>
+          <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
+            Destination link
+          </label>
+          <input
+            type="url"
+            value={form.joinUrl}
+            onChange={(e) => setForm((f) => ({ ...f, joinUrl: e.target.value }))}
+            placeholder="WhatsApp group link or other sign-up link"
+            className={fieldClassName}
+          />
+        </div>
+        <LocaleFields
+          label="Button label"
+          hint="Shown on Join Us buttons in the header and other sections."
+          value={form.joinLabel}
+          onChange={(joinLabel) => setForm((f) => ({ ...f, joinLabel }))}
+        />
+      </AdminSection>
+
+      <AdminSection
+        eyebrow="Floating CTA"
+        title="Poster button and popup"
+        description="The floating red control at the bottom of the screen and the poster window it opens."
+      >
+        <LocaleFields
+          label="Main title"
+          hint="Shown on the red button and at the top of the poster popup."
+          value={form.marchEventTitle}
+          onChange={(marchEventTitle) => setForm((f) => ({ ...f, marchEventTitle }))}
+        />
+        <LocaleFields
+          label="Supporting text"
+          hint="Short paragraph under the image in the poster popup."
+          value={form.marchEventBody}
+          onChange={(marchEventBody) => setForm((f) => ({ ...f, marchEventBody }))}
+          multiline
+        />
+      </AdminSection>
+
+      <AdminSection
+        eyebrow="Media"
+        title="Poster image"
+        description="The image shown in the poster popup. Choose a photo from your device to replace it, then save."
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--color-accent)]/40 bg-[var(--color-accent)]/12 px-4 py-2.5 text-sm font-semibold text-[var(--color-text)] transition hover:bg-[var(--color-accent)]/20">
+            <ImagePlus className="h-4 w-4 text-[var(--color-accent)]" strokeWidth={2.25} aria-hidden />
             <input
-              type="url"
-              value={form.joinUrl}
-              onChange={(e) => setForm((f) => ({ ...f, joinUrl: e.target.value }))}
-              placeholder="WhatsApp group link or other sign-up link"
-              className="w-full rounded-md border border-white/20 bg-white/5 px-3 py-2.5 text-[var(--color-text)] placeholder:text-white/40 focus:border-[var(--color-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--color-accent)]"
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              disabled={posterUploading}
+              title={`Maximum ${formatPosterSizeLimit(posterMaxUploadBytes)} per photo`}
+              onChange={handleMarchPosterFile}
             />
-            <div className="mt-5">
-              <LocaleFields
-                label="Words on the Join Us button"
-                hint="Shown on the button in the header and other sections."
-                value={form.joinLabel}
-                onChange={(joinLabel) => setForm((f) => ({ ...f, joinLabel }))}
+            {posterUploading ? "Working…" : "Choose photo"}
+          </label>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            Max {formatPosterSizeLimit(posterMaxUploadBytes)}
+            {!DISABLE_REMOTE_API && marchPosterBlobUpload === null ? " (checking…)" : null}
+          </p>
+        </div>
+
+        {form.marchPosterUrl.trim() ? (
+          <div>
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">
+              Preview
+            </p>
+            <div className="overflow-hidden rounded-xl border border-white/10 bg-black/35 p-3">
+              <img
+                key={posterSrcForDisplay(form.marchPosterUrl)}
+                src={posterSrcForDisplay(form.marchPosterUrl)}
+                alt=""
+                className="mx-auto max-h-72 w-full max-w-md object-contain"
               />
             </div>
           </div>
+        ) : (
+          <p className="rounded-xl border border-dashed border-white/10 px-4 py-6 text-center text-sm text-[var(--color-text-muted)]">
+            No poster image yet. The popup will open without a picture until you choose one.
+          </p>
+        )}
+      </AdminSection>
 
-          <div className="rounded-lg border border-white/10 bg-white/[0.03] p-4 sm:p-5">
-            <h2 className="font-display text-base font-semibold text-[var(--color-text)]">
-              Poster — red button &amp; popup words
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-muted)]">
-              The floating red control at the bottom of the screen and the poster window it opens. The CTA can be any
-              campaign or message you choose.
-            </p>
-            <div className="mt-5 space-y-6">
-              <LocaleFields
-                label="Main title"
-                hint="Shown on the red button and at the top of the poster popup."
-                value={form.marchEventTitle}
-                onChange={(marchEventTitle) => setForm((f) => ({ ...f, marchEventTitle }))}
-              />
-              <LocaleFields
-                label="Supporting text"
-                hint="Short paragraph under the image in the poster popup."
-                value={form.marchEventBody}
-                onChange={(marchEventBody) => setForm((f) => ({ ...f, marchEventBody }))}
-                multiline
-              />
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-white/10 bg-white/[0.03] p-4 sm:p-5">
-            <h2 className="font-display text-base font-semibold text-[var(--color-text)]">Poster only</h2>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-muted)]">
-              The image shown in the poster popup. Choose a photo from your device to replace it, then save.
-            </p>
-
-            <div className="mt-5">
-              <label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-[var(--color-accent)]/50 bg-[var(--color-accent)]/15 px-4 py-2.5 text-sm font-semibold text-[var(--color-text)] shadow-sm transition hover:bg-[var(--color-accent)]/25">
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  disabled={posterUploading}
-                  title={`Maximum ${formatPosterSizeLimit(posterMaxUploadBytes)} per photo`}
-                  onChange={handleMarchPosterFile}
-                />
-                {posterUploading ? "Working…" : "Choose photo"}
-              </label>
-            </div>
-
-            <p className="mt-3 text-xs text-[var(--color-text-muted)]">
-              Maximum photo size: {formatPosterSizeLimit(posterMaxUploadBytes)}
-              {!DISABLE_REMOTE_API && marchPosterBlobUpload === null ? " (checking…)" : null}.
-            </p>
-
-            {form.marchPosterUrl.trim() ? (
-              <div className="mt-5">
-                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">
-                  Preview
-                </p>
-                <div className="overflow-hidden rounded-lg border border-white/10 bg-black/30 p-2">
-                  <img
-                    key={posterSrcForDisplay(form.marchPosterUrl)}
-                    src={posterSrcForDisplay(form.marchPosterUrl)}
-                    alt=""
-                    className="mx-auto max-h-72 w-full max-w-md object-contain"
-                  />
-                </div>
-              </div>
-            ) : (
-              <p className="mt-5 text-sm text-[var(--color-text-muted)]">
-                No poster image yet — the popup will open without a picture until you choose one.
-              </p>
-            )}
-          </div>
-
-          {message && (
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-              <p
-                className={
-                  message.type === "success"
-                    ? "min-w-0 flex-1 text-sm text-[var(--color-accent-hover)]"
-                    : "min-w-0 flex-1 text-sm text-red-400"
-                }
-              >
-                {message.text}
-              </p>
-              {message.type === "error" ? (
-                <button
-                  type="button"
-                  onClick={() => setMessage(null)}
-                  className="shrink-0 self-start rounded-md border border-white/20 px-2.5 py-1 text-xs font-medium text-[var(--color-text-muted)] transition hover:bg-white/10 hover:text-[var(--color-text)]"
-                >
-                  Dismiss
-                </button>
-              ) : null}
-            </div>
-          )}
-
-          <div className="flex gap-3">
-            <button
-              type="submit"
-              disabled={saving}
-              className={ppfCtaPrimaryCompactClassName()}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.08] bg-[var(--color-bg)]/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <p
+              className={cn(
+                "min-w-0 text-sm",
+                message?.type === "success"
+                  ? "text-[var(--color-accent-hover)]"
+                  : message?.type === "error" || (!!validationError && isDirty)
+                    ? "text-red-400"
+                    : "text-[var(--color-text-muted)]",
+              )}
             >
-              {saving ? "Saving…" : "Save"}
-            </button>
+              {statusText}
+            </p>
+            {message?.type === "error" ? (
+              <button
+                type="button"
+                onClick={() => setMessage(null)}
+                className="shrink-0 rounded-lg border border-white/15 px-2.5 py-1 text-xs font-medium text-[var(--color-text-muted)] transition hover:bg-white/10 hover:text-[var(--color-text)]"
+              >
+                Dismiss
+              </button>
+            ) : null}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => navigate("/")}
-              className="rounded-full border border-white/20 px-4 py-2 text-sm font-medium text-[var(--color-text)] transition hover:bg-white/5"
+              className="rounded-xl border border-white/12 px-4 py-2 text-sm font-medium text-[var(--color-text-muted)] transition hover:bg-white/[0.05] hover:text-[var(--color-text)]"
             >
               Cancel
             </button>
+            <button
+              type="submit"
+              disabled={!canSave}
+              className={ppfCtaPrimaryCompactClassName()}
+              title={
+                !isDirty
+                  ? "No changes to save"
+                  : validationError
+                    ? validationError
+                    : "Save content"
+              }
+            >
+              {saving ? "Saving…" : "Save content"}
+            </button>
           </div>
-        </form>
+        </div>
+      </div>
+    </form>
   )
 }

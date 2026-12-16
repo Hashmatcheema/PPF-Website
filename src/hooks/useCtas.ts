@@ -16,14 +16,25 @@ function loadFromStorage(): CtasConfig | null {
   }
 }
 
+function writeToStorage(config: CtasConfig): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(config))
+  } catch {
+    /* quota / private mode */
+  }
+}
+
 export function useCtas(): {
   ctas: CtasConfig
+  /** False until remote CTAs are fetched (or immediately true in no-API / cached mode). */
+  ready: boolean
   loading: boolean
   saveCtas: (config: CtasConfig) => Promise<{ ok: boolean; error?: string }>
 } {
-  const [ctas, setCtas] = useState<CtasConfig>(() => {
-    if (!DISABLE_REMOTE_API) return defaultCtas
-    return loadFromStorage() ?? defaultCtas
+  const [ctas, setCtas] = useState<CtasConfig>(() => loadFromStorage() ?? defaultCtas)
+  const [ready, setReady] = useState(() => {
+    if (DISABLE_REMOTE_API) return true
+    return loadFromStorage() !== null
   })
   const [loading, setLoading] = useState(!DISABLE_REMOTE_API)
 
@@ -34,13 +45,33 @@ export function useCtas(): {
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Failed to fetch"))))
       .then((data) => {
         const parsed = parseCtas(data)
-        if (parsed) setCtas(parsed)
+        if (parsed) {
+          writeToStorage(parsed)
+          setCtas(parsed)
+        }
       })
       .catch(() => {
         const stored = loadFromStorage()
         if (stored) setCtas(stored)
       })
-      .finally(() => setLoading(false))
+      .finally(() => {
+        setLoading(false)
+        setReady(true)
+      })
+  }, [])
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY || e.newValue == null) return
+      try {
+        const parsed = parseCtas(JSON.parse(e.newValue) as unknown)
+        if (parsed) setCtas(parsed)
+      } catch {
+        /* ignore */
+      }
+    }
+    window.addEventListener("storage", onStorage)
+    return () => window.removeEventListener("storage", onStorage)
   }, [])
 
   const saveCtas = useCallback(
@@ -67,14 +98,17 @@ export function useCtas(): {
           }
           const data = (await res.json()) as unknown
           const parsed = parseCtas(data)
-          if (parsed) setCtas(parsed)
+          if (parsed) {
+            writeToStorage(parsed)
+            setCtas(parsed)
+          }
           return { ok: true }
         } catch (e) {
           return { ok: false, error: e instanceof Error ? e.message : "Request failed" }
         }
       }
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(config))
+        writeToStorage(config)
         setCtas(config)
         return { ok: true }
       } catch (e) {
@@ -84,5 +118,5 @@ export function useCtas(): {
     []
   )
 
-  return { ctas, loading, saveCtas }
+  return { ctas, ready, loading, saveCtas }
 }

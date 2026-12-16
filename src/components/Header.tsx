@@ -236,12 +236,6 @@ export function Header({
               </a>
             )
           })}
-          <a
-            href="/tracker"
-            className="text-sm font-bold tracking-[0.02em] text-[var(--color-accent)] transition hover:text-[var(--color-accent-hover)] [text-shadow:-1px_-1px_0_#000,1px_-1px_0_#000,-1px_1px_0_#000,1px_1px_0_#000]"
-          >
-            Tracker
-          </a>
         </nav>
 
         <div className="flex items-center gap-3">
@@ -308,13 +302,6 @@ export function Header({
                   </a>
                 )
               })}
-              <a
-                href="/tracker"
-                onClick={() => setOpen(false)}
-                className="flex min-h-11 items-center rounded-md px-3 py-2.5 text-sm font-medium text-[var(--color-accent)] transition hover:bg-[var(--color-surface)] sm:min-h-12 sm:text-base"
-              >
-                <span className="text-pretty break-words">📍 Live Tracker</span>
-              </a>
             </nav>
             <div className="mx-auto mt-4 flex w-full min-w-0 max-w-lg justify-center border-t border-[var(--color-border)] pt-4 sm:max-w-xl">
               <SocialIcons lang={lang} variant="footer" />

@@ -4,15 +4,17 @@ import { useCtas } from "@/hooks/useCtas"
 
 export interface CtasContextValue {
   ctas: CtasConfig
+  /** True once CTAs are safe to show (cached or fetched). Avoids default→saved text flash. */
+  ready: boolean
   saveCtas: (config: CtasConfig) => Promise<{ ok: boolean; error?: string }>
 }
 
 const CtasContext = createContext<CtasContextValue | null>(null)
 
 export function CtasProvider({ children }: { children: React.ReactNode }) {
-  const { ctas, saveCtas } = useCtas()
+  const { ctas, ready, saveCtas } = useCtas()
   return (
-    <CtasContext.Provider value={{ ctas, saveCtas }}>{children}</CtasContext.Provider>
+    <CtasContext.Provider value={{ ctas, ready, saveCtas }}>{children}</CtasContext.Provider>
   )
 }
 
